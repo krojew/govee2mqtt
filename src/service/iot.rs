@@ -987,3 +987,6 @@ mod test {
         let _ = std::fs::remove_dir_all(broker.ca_file.parent().unwrap());
     }
 }
+
+#[cfg(test)]
+mod tests;
