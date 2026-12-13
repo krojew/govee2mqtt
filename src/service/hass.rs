@@ -708,7 +708,7 @@ pub async fn spawn_hass_integration(
                 mqtt_port.into(),
                 Duration::from_secs(120),
                 args.mqtt_bind_address.as_deref(),
-            )
+            ),
         )
         .await
         {

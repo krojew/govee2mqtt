@@ -659,7 +659,11 @@ fn new_transaction() -> String {
         .expect("unix epoch in the past")
         .as_micros() as u64;
     let prev = LAST.fetch_max(now, Ordering::Relaxed);
-    let value = if prev >= now { LAST.fetch_add(1, Ordering::Relaxed) + 1 } else { now };
+    let value = if prev >= now {
+        LAST.fetch_add(1, Ordering::Relaxed) + 1
+    } else {
+        now
+    };
     format!("v_{value}")
 }
 
