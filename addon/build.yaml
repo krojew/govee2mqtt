@@ -6,11 +6,12 @@ labels:
 
 # We need to specify these explicitly otherwise :latest will be
 # used by the builder, and that will fail the cosign chain of trust.
-# This should probably be kept in sync with the settings in
-# https://github.com/home-assistant/builder/blob/master/build.yaml
+# bookworm-2026.05.0 is the newest base image release that carries a
+# cosign signature; later releases, including the moving "bookworm" tag,
+# are unsigned and fail the builder's --cosign base image check.
 build_from:
-  aarch64: "ghcr.io/home-assistant/aarch64-base-debian:bookworm"
-  amd64: "ghcr.io/home-assistant/amd64-base-debian:bookworm"
+  aarch64: "ghcr.io/home-assistant/aarch64-base-debian:bookworm-2026.05.0"
+  amd64: "ghcr.io/home-assistant/amd64-base-debian:bookworm-2026.05.0"
 cosign:
   # The identity is *our* identity that we use to sign this image.
   # It is used to verify the safety of reusing the cache
