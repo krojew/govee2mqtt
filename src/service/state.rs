@@ -650,23 +650,44 @@ impl State {
     ) -> anyhow::Result<()> {
         // TODO: some plumbing to maintain offline scene controls for preferred-LAN control
         let avoid_platform_api = device.avoid_platform_api();
+        let mut platform_error = None;
 
         if !avoid_platform_api {
             if let Some(client) = self.get_platform_client().await {
                 if let Some(info) = &device.http_device_info {
                     log::info!("Using Platform API to set {device} to scene {scene}");
-                    client.set_scene_by_name(info, scene).await?;
-                    self.device_mut(&device.sku, &device.id)
-                        .await
-                        .set_active_scene(Some(scene));
-                    return Ok(());
+                    match client.set_scene_by_name(info, scene).await {
+                        Ok(_) => {
+                            self.device_mut(&device.sku, &device.id)
+                                .await
+                                .set_active_scene(Some(scene));
+                            return Ok(());
+                        }
+                        Err(err) if device.lan_device.is_some() => {
+                            // A rejected API key or a cloud outage should not
+                            // take down scenes that the device can apply locally.
+                            log::warn!(
+                                "Platform API failed to set {device} to scene {scene}: {err:#}. \
+                                 Falling back to the LAN API"
+                            );
+                            platform_error = Some(err);
+                        }
+                        Err(err) => return Err(err),
+                    }
                 }
             }
         }
 
         if let Some(lan_dev) = &device.lan_device {
             log::info!("Using LAN API to set {device} to scene {scene}");
-            lan_dev.set_scene_by_name(scene).await?;
+            if let Err(lan_error) = lan_dev.set_scene_by_name(scene).await {
+                return Err(match platform_error {
+                    Some(platform_error) => {
+                        anyhow::anyhow!("Platform API: {platform_error:#}; LAN API: {lan_error:#}")
+                    }
+                    None => lan_error,
+                });
+            }
 
             self.device_mut(&device.sku, &device.id)
                 .await
